@@ -9,20 +9,22 @@ import lancedb
 from dotenv import load_dotenv
 from langchain_community.document_loaders import PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
 from sqlalchemy import text
 from sqlmodel import Session
 from supabase import create_client
 
 from app.database.models import UploadedDocument
+from app.embeddings import get_embeddings
 
 
-load_dotenv()
+BASE_DIR = Path(__file__).resolve().parents[2]
+load_dotenv(BASE_DIR / ".env", override=False)
 
-DATA_FOLDER = Path("data")
-VECTOR_STORE_PATH = "./.rag_cache/db/lancedb"
+DATA_FOLDER = BASE_DIR / "data"
+VECTOR_STORE_PATH = str(BASE_DIR / ".rag_cache" / "db" / "lancedb")
 TABLE_NAME = "pdf_documents_v2"
 BUCKET_NAME = "pdf-documents"
+EXPECTED_DIMENSIONS = 384
 
 
 def get_supabase_client():
@@ -53,8 +55,17 @@ def ingest_pdf(
         raise ValueError("PDF size cannot exceed 20 MB.")
 
     document_id = uuid.uuid4().hex
+
+    is_postgresql = session.get_bind().dialect.name == "postgresql"
     supabase = get_supabase_client()
-    cloud_storage = supabase is not None
+
+    if is_postgresql and supabase is None:
+        raise RuntimeError(
+            "Supabase credentials are missing. "
+            "Check SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY."
+        )
+
+    cloud_storage = is_postgresql
 
     storage_path = (
         f"user_{user_id}/{document_id}/{safe_filename}"
@@ -74,6 +85,7 @@ def ingest_pdf(
                     "upsert": "false"
                 }
             )
+
             uploaded_to_storage = True
 
             with tempfile.NamedTemporaryFile(
@@ -116,24 +128,37 @@ def ingest_pdf(
         if not chunks:
             raise ValueError("No readable text found in the PDF.")
 
-        embeddings = GoogleGenerativeAIEmbeddings(
-            model="gemini-embedding-001"
-        )
+        # Use the same 384-dimensional embedding model as retrieval.
+        embeddings = get_embeddings()
 
         texts = [chunk.page_content for chunk in chunks]
         vectors = embeddings.embed_documents(texts)
 
+        for vector in vectors:
+            if len(vector) != EXPECTED_DIMENSIONS:
+                raise ValueError(
+                    f"Expected {EXPECTED_DIMENSIONS} embedding dimensions, "
+                    f"but received {len(vector)}."
+                )
+
         if cloud_storage:
             for chunk, vector in zip(chunks, vectors):
                 metadata = json.dumps(chunk.metadata)
+
                 vector_value = (
-                    "[" + ",".join(str(value) for value in vector) + "]"
+                    "[" + ",".join(str(float(value)) for value in vector) + "]"
                 )
 
                 session.execute(
                     text("""
                         INSERT INTO public.pdf_chunks
-                        (user_id, document_id, content, metadata, embedding)
+                        (
+                            user_id,
+                            document_id,
+                            content,
+                            metadata,
+                            embedding
+                        )
                         VALUES (
                             :user_id,
                             :document_id,
@@ -167,8 +192,23 @@ def ingest_pdf(
 
             try:
                 table = db.open_table(TABLE_NAME)
+
+                vector_type = table.schema.field("vector").type
+                existing_dimensions = getattr(
+                    vector_type,
+                    "list_size",
+                    None
+                )
+
+                if existing_dimensions != EXPECTED_DIMENSIONS:
+                    raise ValueError(
+                        "Your local LanceDB table uses an old embedding "
+                        "dimension. It must be migrated before local ingestion."
+                    )
+
                 table.add(rows)
-            except Exception:
+
+            except FileNotFoundError:
                 db.create_table(TABLE_NAME, data=rows)
 
         uploaded_document = UploadedDocument(

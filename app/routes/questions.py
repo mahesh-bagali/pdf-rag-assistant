@@ -1,5 +1,6 @@
 
 import json
+import logging
 from datetime import datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -11,6 +12,8 @@ from app.schemas import QuestionRequest, QuestionResponse
 from app.services.auth_dependencies import get_current_user
 from app.services.rag_service import answer_question
 
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(
     prefix="/questions",
@@ -25,6 +28,7 @@ async def ask_question(
     session: Session = Depends(get_session)
 ):
     try:
+        # Find an existing conversation or create a new one.
         if request.conversation_id is not None:
             statement = select(Conversation).where(
                 Conversation.id == request.conversation_id,
@@ -48,6 +52,7 @@ async def ask_question(
             session.add(conversation)
             session.flush()
 
+        # Generate the answer using the RAG service.
         result = answer_question(
             question=request.question,
             user_id=current_user.id
@@ -55,6 +60,7 @@ async def ask_question(
 
         sources = result.get("sources", [])
 
+        # Save the user's question.
         user_message = Message(
             conversation_id=conversation.id,
             role="user",
@@ -62,6 +68,7 @@ async def ask_question(
             sources="[]"
         )
 
+        # Save the assistant's answer.
         assistant_message = Message(
             conversation_id=conversation.id,
             role="assistant",
@@ -91,6 +98,8 @@ async def ask_question(
 
     except FileNotFoundError:
         session.rollback()
+        logger.exception("PDF vector database not found")
+
         raise HTTPException(
             status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
             detail="No PDF vector database is available. Upload a PDF first."
@@ -98,7 +107,11 @@ async def ask_question(
 
     except Exception:
         session.rollback()
+
+        # Print the actual error in the terminal.
+        logger.exception("Question processing failed")
+
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-            detail="Question processing failed."
+            detail="Question processing failed. Check backend logs."
         )

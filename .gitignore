@@ -5,6 +5,7 @@
 !.env.example
 
 # Python virtual environments
+.venv/
 .venv*/
 venv/
 env/
@@ -29,3 +30,7 @@ __pycache__/
 build/
 dist/
 *.egg-info/
+
+# Temporary development files
+installed_packages_backup.txt
+reembed_pdf_chunks.py

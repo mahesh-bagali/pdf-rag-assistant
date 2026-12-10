@@ -4,25 +4,28 @@ uvicorn[standard]
 python-dotenv
 python-multipart
 
+sqlmodel
+SQLAlchemy
+psycopg[binary]
+pgvector
+supabase[httpx]
+
 langchain
 langchain-core
 langchain-community
 langchain-google-genai
 langchain-text-splitters
+langchain-huggingface
+sentence-transformers
 langchain-lancedb
 lancedb
 pypdf
-email-validator
-sqlmodel
 
+email-validator
 pwdlib[argon2]
 PyJWT
 google-auth
 Authlib
-
-supabase[httpx]
-pgvector
-psycopg[binary]
 
 pytest
 httpx
