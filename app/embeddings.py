@@ -1,24 +1,22 @@
 
 from functools import lru_cache
 
-from langchain_huggingface import HuggingFaceEmbeddings
+from langchain_community.embeddings.fastembed import FastEmbedEmbeddings
 
 
 MODEL_NAME = "sentence-transformers/all-MiniLM-L6-v2"
 
 
 @lru_cache(maxsize=1)
-def get_embeddings() -> HuggingFaceEmbeddings:
+def get_embeddings() -> FastEmbedEmbeddings:
     """
-    Return a shared HuggingFace embedding model.
+    Return a shared FastEmbed ONNX embedding model.
     The model is loaded only once per application process.
     """
-    return HuggingFaceEmbeddings(
+
+    return FastEmbedEmbeddings(
         model_name=MODEL_NAME,
-        model_kwargs={
-            "device": "cpu"
-        },
-        encode_kwargs={
-            "normalize_embeddings": True
-        }
+        max_length=256,
+        batch_size=16,
+        threads=2,
     )

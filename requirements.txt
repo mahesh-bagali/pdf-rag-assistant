@@ -15,10 +15,9 @@ langchain-core
 langchain-community
 langchain-google-genai
 langchain-text-splitters
-langchain-huggingface
-sentence-transformers
 langchain-lancedb
 lancedb
+fastembed
 pypdf
 
 email-validator
