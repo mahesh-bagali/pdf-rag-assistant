@@ -1,187 +1,116 @@
 # PDF RAG Assistant
 
-A full-stack **Retrieval-Augmented Generation (RAG)** application that allows users to upload PDF documents and ask questions about their contents using AI.
+An AI-powered document question-answering application that allows users to upload PDF documents and ask questions about their content.
 
-Built with **Python, FastAPI, LangChain, FastEmbed, Google Gemini, PostgreSQL, pgvector, and Streamlit**.
+Built using **Python, FastAPI, LangChain, Google Gemini, PostgreSQL, pgvector, and Streamlit**.
+
+The application uses Retrieval-Augmented Generation (RAG) to retrieve relevant document content and generate answers grounded in the uploaded PDFs.
 
 ## Live Demo
 
-| Resource | Link |
-|---|---|
-| Frontend | [PDF RAG Assistant](https://smart-pdf-rag.streamlit.app/) |
-| Backend API | [FastAPI Backend](https://pdf-rag-assistant-4a95.onrender.com) |
-| API Documentation | [Swagger UI](https://pdf-rag-assistant-4a95.onrender.com/docs) |
-| GitHub | [Source Code](https://github.com/mahesh-bagali/pdf-rag-assistant) |
+- **Frontend Application:** https://smart-pdf-rag.streamlit.app/
+- **Backend API Documentation:** https://pdf-rag-assistant-4a95.onrender.com/docs
+- **Source Code:** https://github.com/mahesh-bagali/pdf-rag-assistant
 
-## Key Features
+## Features
 
-- **PDF Processing:** Upload PDFs and automatically extract and split their content into chunks.
-- **Semantic Search:** Retrieve relevant information using vector similarity search.
-- **AI Question Answering:** Generate contextual answers using Google Gemini.
-- **Fast Embeddings:** Generate 384-dimensional embeddings using FastEmbed and ONNX Runtime.
-- **Source Citations:** Display PDF filenames and page numbers with answers.
-- **Authentication:** User registration, email/password login, Google OAuth, and JWT authentication.
-- **User Data Isolation:** Restrict document retrieval and conversations to the authenticated user.
-- **Conversation Management:** Create, retrieve, and delete chat conversations.
-- **Cloud Storage:** Store uploaded PDF documents using Supabase Storage.
-- **Persistent Database:** Store application data and embeddings in PostgreSQL with pgvector.
-- **API Testing:** Automated tests using Pytest and HTTPX.
+### Document Management
+- Upload PDF documents.
+- Extract text from uploaded documents.
+- Process and split documents into smaller chunks.
+- Store documents using Supabase Storage.
+- Manage documents associated with individual users.
 
-## Technology Stack
+### Retrieval-Augmented Generation
+- Generate vector embeddings for document chunks.
+- Perform semantic similarity search.
+- Retrieve relevant document context.
+- Generate context-grounded answers using Google Gemini.
+- Display source citations with answers.
+
+### Authentication and Security
+- Google OAuth authentication.
+- JWT-based authentication.
+- User-specific document access.
+- Protected backend endpoints.
+
+### Conversation Management
+- Maintain chat history.
+- Create conversations.
+- Retrieve previous conversations.
+- Retrieve individual conversation details.
+- Delete conversations.
+
+### Backend and Deployment
+- FastAPI REST API.
+- PostgreSQL with pgvector.
+- LangChain document processing.
+- FastEmbed for local embedding generation.
+- Streamlit user interface.
+- Automated backend testing.
+- Cloud deployment.
+
+## Tech Stack
 
 | Category | Technologies |
 |---|---|
-| Language | Python 3.12 |
+| Language | Python |
 | Backend | FastAPI |
-| AI Framework | LangChain |
-| LLM | Google Gemini |
-| Embeddings | FastEmbed, ONNX Runtime |
-| Embedding Model | sentence-transformers/all-MiniLM-L6-v2 |
-| Database | PostgreSQL, Supabase |
-| Vector Search | pgvector, LanceDB |
-| ORM | SQLModel, SQLAlchemy |
-| Authentication | JWT, Google OAuth |
-| File Storage | Supabase Storage |
 | Frontend | Streamlit |
-| Deployment | Render, Streamlit Community Cloud |
-| Containerization | Docker, Docker Compose |
-| Testing | Pytest, HTTPX |
+| RAG Framework | LangChain |
+| LLM | Google Gemini |
+| Embeddings | FastEmbed |
+| Embedding Model | all-MiniLM-L6-v2 |
+| Database | PostgreSQL |
+| Vector Search | pgvector |
+| Storage | Supabase Storage |
+| Authentication | Google OAuth, JWT |
+| Testing | Pytest |
+| Deployment | Render, Streamlit Cloud |
 
-## System Architecture
-
-```mermaid
-flowchart TD
-    A[User] --> B[Streamlit Frontend]
-    B --> C[FastAPI Backend]
-    C --> D[JWT / Google OAuth]
-
-    C --> E[PDF Ingestion]
-    E --> F[Text Extraction]
-    F --> G[Text Chunking]
-    G --> H[FastEmbed]
-    H --> I[384-Dimensional Vectors]
-    I --> J[(PostgreSQL + pgvector)]
-    E --> K[Supabase Storage]
-
-    C --> L[RAG Retrieval]
-    L --> M[FastEmbed Query Embedding]
-    M --> J
-    J --> N[Relevant Document Chunks]
-    N --> O[Google Gemini]
-    O --> P[Answer + Source Citations]
-    P --> B
-```
-
-## How It Works
-
-### 1. PDF Ingestion Pipeline
-
-1. User uploads a PDF document.
-2. The backend extracts text from the PDF.
-3. RecursiveCharacterTextSplitter divides the text into smaller chunks.
-4. FastEmbed generates 384-dimensional vector embeddings.
-5. Original PDF files are stored in Supabase Storage.
-6. Chunks, metadata, user IDs, and embeddings are stored in PostgreSQL using pgvector.
-
-### 2. RAG Question Answering
-
-1. User submits a question through the Streamlit frontend.
-2. FastEmbed converts the question into a vector embedding.
-3. PostgreSQL with pgvector performs semantic similarity search.
-4. Relevant document chunks are retrieved for the authenticated user.
-5. Retrieved context is passed to Google Gemini.
-6. Gemini generates an answer based on the retrieved information.
-7. The response includes source filenames and page numbers.
-
-### 3. Authentication and Security
-
-- User registration and email/password authentication.
-- Google OAuth authentication.
-- JWT-based authorization for protected API endpoints.
-- User-specific document retrieval.
-- Conversation ownership validation.
-- Environment variables for sensitive credentials.
-
-## API Endpoints
-
-### Authentication
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/auth/register` | Register a new user |
-| POST | `/auth/login` | Authenticate a user |
-| GET | `/auth/me` | Get current user |
-| POST | `/auth/google` | Google authentication |
-
-### Documents
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/documents/upload` | Upload and process PDF |
-| GET | `/documents` | Retrieve uploaded documents |
-
-### Questions
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/questions/ask` | Ask questions about uploaded PDFs |
-
-### Conversations
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/conversations` | Retrieve all conversations |
-| GET | `/conversations/{conversation_id}` | Retrieve a conversation |
-| DELETE | `/conversations/{conversation_id}` | Delete a conversation |
-
-See the [interactive API documentation](https://pdf-rag-assistant-4a95.onrender.com/docs) for request and response schemas.
-
-## Project Structure
+## How RAG Works
 
 ```text
-pdf-rag-assistant/
-│
-├── app/
-│   ├── api/
-│   │   └── routes/
-│   │       ├── auth.py
-│   │       ├── documents.py
-│   │       ├── questions.py
-│   │       └── conversations.py
-│   │
-│   ├── database/
-│   │   ├── database.py
-│   │   └── models.py
-│   │
-│   ├── services/
-│   │   ├── auth_service.py
-│   │   ├── auth_dependencies.py
-│   │   ├── ingestion_service.py
-│   │   └── rag_service.py
-│   │
-│   ├── embeddings.py
-│   ├── main.py
-│   └── schemas.py
-│
-├── tests/
-├── frontend.py
-├── generation.py
-├── ingestion_pipeline.py
-├── Dockerfile
-├── docker-compose.yml
-├── requirements.txt
-├── .gitignore
-└── README.md
+         PDF Upload
+              |
+              v
+        PDF Processing
+              |
+              v
+         Text Extraction
+              |
+              v
+         Text Chunking
+              |
+              v
+       Embedding Generation
+              |
+              v
+      PostgreSQL + pgvector
+              |
+              |
+        User Question
+              |
+              v
+       Question Embedding
+              |
+              v
+       Semantic Retrieval
+              |
+              v
+      Relevant Document Chunks
+              |
+              v
+       Google Gemini
+              |
+              v
+      Context-Grounded Answer
+              |
+              v
+        Source Citations
 ```
 
-## Local Installation
-
-### Prerequisites
-
-- Python 3.12
-- Git
-- Google Gemini API key
-- Supabase project for cloud database and storage
+## Getting Started
 
 ### 1. Clone the repository
 
@@ -190,133 +119,90 @@ git clone https://github.com/mahesh-bagali/pdf-rag-assistant.git
 cd pdf-rag-assistant
 ```
 
-### 2. Create and activate a virtual environment
+### 2. Create a virtual environment
 
-Windows PowerShell:
+Python 3.12 is recommended for the development environment.
+
+Windows:
 
 ```powershell
-py -3.12 -m venv .venv312
-.\.venv312\Scripts\Activate.ps1
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
 ```
 
 ### 3. Install dependencies
 
-```powershell
-python -m pip install -r requirements.txt
+```bash
+pip install -r requirements.txt
 ```
 
 ### 4. Configure environment variables
 
-Create a `.env` file in the project root:
+Create a `.env` file and configure the required application settings.
 
-```env
-GOOGLE_API_KEY=your_google_api_key
+These include the credentials and connection details for:
 
-AUTH_SECRET_KEY=your_jwt_secret
-ACCESS_TOKEN_EXPIRE_MINUTES=30
+- PostgreSQL database.
+- Supabase project and storage.
+- Google Gemini API.
+- Google OAuth.
+- JWT authentication.
 
-GOOGLE_CLIENT_ID=your_google_client_id
+Use the exact variable names expected by the application. Never commit your `.env` file or expose API keys.
 
-DATABASE_URL=your_database_url
+### 5. Run the backend
 
-SUPABASE_URL=your_supabase_url
-SUPABASE_SERVICE_ROLE_KEY=your_supabase_service_role_key
-```
+Start the FastAPI application using the entry point configured in the project.
 
-Use your own credentials. Never commit `.env` or expose API keys and service-role keys.
-
-### 5. Start the FastAPI backend
-
-```powershell
-python -m uvicorn app.main:app --reload --port 8002
-```
-
-API:
-
-```text
-http://127.0.0.1:8002
-```
-
-Swagger documentation:
-
-```text
-http://127.0.0.1:8002/docs
-```
-
-### 6. Start the Streamlit frontend
-
-Open another terminal, activate the virtual environment, and run:
-
-```powershell
-streamlit run frontend.py
-```
-
-## Docker
-
-Build and start the backend:
+For the standard FastAPI entry point:
 
 ```bash
-docker compose up --build
+uvicorn main:app --reload
 ```
 
-Stop the containers:
+Backend documentation:
+
+```text
+http://127.0.0.1:8000/docs
+```
+
+### 6. Run the frontend
+
+Start the Streamlit frontend using its configured application entry point:
 
 ```bash
-docker compose down
+streamlit run app.py
 ```
-
-Configure the required environment variables before starting the application.
-
-## Database Design
-
-The application uses SQLModel and SQLAlchemy for relational database operations.
-
-**Main relational tables:**
-
-- `users` – User account information.
-- `uploaded_documents` – Uploaded PDF metadata.
-- `conversations` – Chat conversation records.
-- `messages` – User questions and AI responses.
-
-**Vector storage:**
-
-- `pdf_chunks` – Document chunks, metadata, user IDs, and 384-dimensional embeddings.
-
-The PostgreSQL `match_pdf_chunks` function performs similarity search with user-specific filtering.
 
 ## Testing
 
-Run the automated test suite:
+Run the backend automated tests:
 
-```powershell
-python -m pytest -v
+```bash
+pytest
 ```
 
-The project has previously passed **19 automated tests** in the local test suite.
+## What I Learned
 
-## Deployment
-
-| Component | Platform |
-|---|---|
-| Backend API | Render |
-| Frontend | Streamlit Community Cloud |
-| Database | Supabase PostgreSQL |
-| Vector Search | pgvector |
-| PDF Storage | Supabase Storage |
-
-The deployed API includes health checks, authentication, PDF processing, question answering, and conversation management.
-
-## Future Improvements
-
-- Background processing for large PDF uploads.
-- Improved upload progress tracking.
-- Advanced document retrieval and reranking.
-- Complete document deletion and storage cleanup.
-- Expanded integration and security testing.
+- Understanding Retrieval-Augmented Generation architecture.
+- Processing PDF documents and extracting text.
+- Implementing document chunking and embeddings.
+- Performing semantic vector search.
+- Integrating LangChain with Google Gemini.
+- Working with PostgreSQL and pgvector.
+- Implementing Google OAuth and JWT authentication.
+- Managing user-specific documents and conversations.
+- Building and deploying a full-stack document AI application.
 
 ## Author
 
 **Mahesh Bagali**
 
-- GitHub: [mahesh-bagali](https://github.com/mahesh-bagali)
-- Project: [PDF RAG Assistant](https://github.com/mahesh-bagali/pdf-rag-assistant)
+- Portfolio: https://mahesh-bagali.github.io/
+- GitHub: https://github.com/mahesh-bagali
+- LinkedIn: https://www.linkedin.com/in/mahesh-bagali/
+- Email: mahesh.bagali.dev@gmail.com
+
+---
+
+*Built with Python, FastAPI, and Retrieval-Augmented Generation.*
